@@ -7,6 +7,12 @@
 # No param() block on purpose: every token, including -s / --gpu, must reach colab unchanged via $args.
 
 $colab = if ($env:COLAB_CLI) { $env:COLAB_CLI } else { '/root/envs/colab-cli/bin/colab' }
+# Second and later Colab accounts: each keeps its login in its own WSL home, $HOME/colab-acct<N>.
+# Pick one with $env:COLAB_ACCOUNT = '2' (unset or '1' = the main account in $HOME).
+if ($env:COLAB_ACCOUNT -and $env:COLAB_ACCOUNT -ne '1') {
+    if ($env:COLAB_ACCOUNT -notmatch '^\w+$') { Write-Error 'COLAB_ACCOUNT must be a short name like 2'; exit 2 }
+    $colab = "HOME=`$HOME/colab-acct$($env:COLAB_ACCOUNT) $colab"
+}
 $parts = foreach ($a in $args) {
     $s = [string]$a
     if ($s -match '^[A-Za-z]:[\\/]') { $s = (wsl.exe -e wslpath -a ($s -replace '\\', '/')).Trim() }

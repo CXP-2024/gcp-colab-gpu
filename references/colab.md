@@ -36,6 +36,16 @@ Each code is single-use and tied to the newest URL; an old or partial code gives
 Scopes: profile, email, cloud-platform, colaboratory, drive.file (only files the tool creates/opens).
 The agent cannot do this step; give the user the one command and wait.
 
+## More than one account
+The CLI keeps exactly one login per home folder (fixed keyring entry `google-colab-cli` / `oauth_token`; no
+account switch), so logging in again in the same home overwrites the first account. Each extra account gets its
+own WSL home: `$HOME/colab-acct2`, `colab-acct3`… Login: `mkdir -p /root/colab-acct2 && HOME=/root/colab-acct2 colab usage`, then copy
+`~/.config/python_keyring/keyringrc.cfg` into that home so it uses the same plaintext backend. From Windows set
+`$env:COLAB_ACCOUNT = '2'` before `colab.ps1` (unset = main account). The gcp-billing pane finds every
+`colab-acct*` folder on its own. Colab FAQ lists "using multiple accounts to work around access or resource usage
+restrictions" as disallowed on all runtimes: each account spending its own units is the user's call; do not use
+the second account to get around a per-account limit without asking.
+
 ## Use from Windows: `scripts/colab.ps1`
 Thin wrapper: same arguments as `colab`, converts absolute Windows paths with wslpath, closes stdin (a lost login
 fails instead of hanging) and redacts `colab-runtime-proxy-token` from output.
