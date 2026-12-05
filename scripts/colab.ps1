@@ -9,10 +9,14 @@
 $colab = if ($env:COLAB_CLI) { $env:COLAB_CLI } else { '/root/envs/colab-cli/bin/colab' }
 # Second and later Colab accounts: each keeps its login in its own WSL home, $HOME/colab-acct<N>.
 # Pick one with $env:COLAB_ACCOUNT = '2' (unset or '1' = the main account in $HOME).
+$homeSet = ''
 if ($env:COLAB_ACCOUNT -and $env:COLAB_ACCOUNT -ne '1') {
     if ($env:COLAB_ACCOUNT -notmatch '^\w+$') { Write-Error 'COLAB_ACCOUNT must be a short name like 2'; exit 2 }
-    $colab = "HOME=`$HOME/colab-acct$($env:COLAB_ACCOUNT) $colab"
+    $homeSet = "export HOME=`$HOME/colab-acct$($env:COLAB_ACCOUNT); "
 }
+# An account logged in with fewer scopes (its home has .colab-scopes) must go through the colab-scoped launcher:
+# the stock CLI asks for its full scope list again on every token refresh and would fail.
+$pick = "c=$colab; [ -f `$HOME/.colab-scopes ] && [ -x `$c-scoped ] && c=`$c-scoped; "
 $parts = foreach ($a in $args) {
     $s = [string]$a
     if ($s -match '^[A-Za-z]:[\\/]') { $s = (wsl.exe -e wslpath -a ($s -replace '\\', '/')).Trim() }
@@ -20,6 +24,6 @@ $parts = foreach ($a in $args) {
 }
 # Error text can contain the runtime proxy URL with a token; redact it before it reaches logs or chat.
 $redact = 's/(colab-runtime-proxy-token=)[^& ]+/\1REDACTED/g'
-$cmd = "$colab $($parts -join ' ') </dev/null 2>&1 | sed -E '$redact'; exit `${PIPESTATUS[0]}"
+$cmd = "$homeSet$pick`$c $($parts -join ' ') </dev/null 2>&1 | sed -E '$redact'; exit `${PIPESTATUS[0]}"
 wsl.exe -e bash -lc $cmd
 exit $LASTEXITCODE

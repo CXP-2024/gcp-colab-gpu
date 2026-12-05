@@ -1,0 +1,26 @@
+#!/root/envs/colab-cli/bin/python3
+# Same as `colab`, except: if ~/.colab-scopes exists, the login asks Google only for the OAuth scopes
+# listed there (whitespace-separated). Minimum that works: openid + userinfo.email + colaboratory
+# (colaboratory alone gets 401 from colab.research.google.com/tun/m; email without openid fails the code
+# exchange with "Scope has changed", because Google adds openid).
+# The stock CLI hard-codes its scope list (colaboratory + cloud-platform + drive.file + identity) and
+# sends that list again on every token refresh, so an account logged in with fewer scopes must always
+# be used through this command; plain `colab` would fail to refresh it and ask for a new login.
+# Without ~/.colab-scopes this behaves exactly like `colab`.
+import os
+import sys
+
+_path = os.path.expanduser('~/.colab-scopes')
+if os.path.exists(_path):
+    with open(_path) as _f:
+        _scopes = _f.read().split()
+    if _scopes:
+        import colab_cli.auth as _auth
+
+        _auth.PUBLIC_SCOPES[:] = _scopes
+
+from colab_cli.cli import main
+
+if __name__ == '__main__':
+    sys.argv[0] = sys.argv[0].removesuffix('-scoped')
+    sys.exit(main())

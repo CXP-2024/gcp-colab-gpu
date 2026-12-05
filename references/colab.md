@@ -46,6 +46,18 @@ own WSL home: `$HOME/colab-acct2`, `colab-acct3`… Login: `mkdir -p /root/colab
 restrictions" as disallowed on all runtimes: each account spending its own units is the user's call; do not use
 the second account to get around a per-account limit without asking.
 
+Fewer scopes for an account (no cloud-platform / drive.file): the CLI hard-codes its scope list
+and sends it again on every token refresh, so use `scripts/colab-scoped` (copy it to
+`/root/envs/colab-cli/bin/colab-scoped`, strip CRLF, chmod 755). It reads `~/.colab-scopes` (whitespace-separated
+scopes) and asks Google only for those; without that file it is the stock CLI. The minimum that works (verified 2026-12-05: usage, sessions, token refresh, `colab run`) is
+`openid` + `https://www.googleapis.com/auth/userinfo.email` + `https://www.googleapis.com/auth/colaboratory`.
+colaboratory alone logs in but colab.research.google.com/tun/m answers 401 Unauthorized; email without openid
+fails the code exchange ("Scope has changed": Google adds openid). Refreshing such a token with the stock scope
+list gives invalid_scope. Put those in `<home>/.colab-scopes` and log in with
+`HOME=<home> colab-scoped usage`. Such an account must always go through `colab-scoped` (plain `colab` fails to
+refresh it); `colab.ps1` and the gcp-billing pane switch automatically when `.colab-scopes` exists. Without
+drive.file, `drivemount` is not expected to work on that account.
+
 ## Use from Windows: `scripts/colab.ps1`
 Thin wrapper: same arguments as `colab`, converts absolute Windows paths with wslpath, closes stdin (a lost login
 fails instead of hanging) and redacts `colab-runtime-proxy-token` from output.
